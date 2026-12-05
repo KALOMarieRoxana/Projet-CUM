@@ -102,7 +102,23 @@
                         </div>
                         
                         {{-- Bouton Détails --}}
-                        <button class="btn btn-sm btn-outline-primary" style="border-radius: 6px; font-size: 13px;" onclick="ouvrirDetailsPaiement({{ $demande->id_demande }})">
+                        <button class="btn btn-sm btn-outline-primary" style="border-radius: 6px; font-size: 13px;" 
+                                onclick="ouvrirDetailsPaiement(
+                                    '{{ $demande->reference }}',
+                                    '{{ $demande->demandeur_prenom }} {{ $demande->demandeur_nom }}',
+                                    '{{ $demande->demandeur_contact }}',
+                                    '{{ $demande->demandeur_adresse }}',
+                                    '{{ $demande->personne_prenom }} {{ $demande->personne_nom }}',
+                                    '{{ $demande->personne_lieu_naissance }}',
+                                    '{{ $demande->personne_date_naissance ? \Carbon\Carbon::parse($demande->personne_date_naissance)->format('d/m/Y') : '' }}',
+                                    '{{ $demande->nombre_actes }}',
+                                    '{{ number_format($demande->prix_total, 0, ',', ' ') }}',
+                                    '{{ $demande->operateur }}',
+                                    '{{ $demande->telephone_payeur }}',
+                                    '{{ $demande->reference_transaction }}',
+                                    '{{ route('admin.paiements.valider-en-ligne', $demande->id_demande) }}',
+                                    '{{ route('admin.paiements.rejeter-en-ligne', $demande->id_demande) }}'
+                                )">
                             <i class="bi bi-eye"></i> Détails
                         </button>
                     </div>
@@ -222,12 +238,9 @@
                 {{-- ✅ ACTIONS (Boutons) --}}
                 <div class="text-end">
                     @if($demande->est_paye)
-                        {{-- Bouton Télécharger le reçu --}}
                         <a href="{{ route('admin.paiements.recu', $demande->id_demande) }}" target="_blank" class="btn btn-outline-primary btn-sm me-2">
                             <i class="bi bi-file-earmark-pdf"></i> Télécharger le reçu
                         </a>
-                        
-                        {{-- Bouton Annuler le paiement --}}
                         <form action="{{ route('admin.paiements.annuler', $demande->id_demande) }}" method="POST" class="d-inline" onsubmit="return confirm('Annuler ce paiement ?');">
                             @csrf
                             <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -260,6 +273,83 @@
     </div>
 @endif
 
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODALE DÉTAILS PAIEMENT                                     -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="modalDetailsPaiement" tabindex="-1" aria-labelledby="modalDetailsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="modalDetailsLabel">Détails du Paiement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                
+                <!-- Informations Demandeur / Concerné -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-person"></i> Demandeur</h6>
+                        <table class="table table-sm table-borderless">
+                            <tr><td width="120"><strong>Nom :</strong></td><td id="md_nom_demandeur"></td></tr>
+                            <tr><td><strong>Contact :</strong></td><td id="md_contact_demandeur"></td></tr>
+                            <tr><td><strong>Adresse :</strong></td><td id="md_adresse_demandeur"></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-people"></i> Concerné</h6>
+                        <table class="table table-sm table-borderless">
+                            <tr><td width="120"><strong>Nom :</strong></td><td id="md_nom_concerne"></td></tr>
+                            <tr><td><strong>Lieu naiss. :</strong></td><td id="md_lieu_concerne"></td></tr>
+                            <tr><td><strong>Date naiss. :</strong></td><td id="md_date_concerne"></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Infos Paiement -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <strong>Référence Demande :</strong><br>
+                        <span id="md_reference" class="badge bg-secondary fs-6 mt-1"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Nombre d'actes :</strong><br>
+                        <span id="md_nb_actes" class="fs-6 mt-1"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Montant Total :</strong><br>
+                        <span id="md_montant" class="text-success fw-bold fs-5"></span> Ar
+                    </div>
+                </div>
+
+                <!-- Détails Mobile Money -->
+                <div class="p-3 bg-light rounded border mb-3">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-phone"></i> Détails Mobile Money</h6>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><td width="150"><strong>Opérateur :</strong></td><td id="md_operateur"></td></tr>
+                        <tr><td><strong>Téléphone Payeur :</strong></td><td id="md_telephone"></td></tr>
+                        <tr><td><strong>Réf. Transaction :</strong></td><td id="md_ref_transaction" class="fw-bold text-danger"></td></tr>
+                    </table>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+                <div>
+                    <form id="form_rejeter" method="POST" class="d-inline" onsubmit="return confirm('Confirmer le rejet de ce paiement ?');">
+                        @csrf
+                        <input type="hidden" name="motif_rejet" id="md_motif_rejet">
+                        <button type="submit" class="btn btn-danger me-2" onclick="demanderMotifRejetModale()">Rejeter</button>
+                    </form>
+                    <form id="form_valider" method="POST" class="d-inline" onsubmit="return confirm('Confirmer la validation du paiement ?');">
+                        @csrf
+                        <button type="submit" class="btn btn-success">Valider le paiement</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function demanderMotifRejet(id) {
     var motif = prompt("Veuillez saisir le motif du rejet :");
@@ -268,8 +358,37 @@ function demanderMotifRejet(id) {
         document.getElementById('motif_' + id).closest('form').submit();
     }
 }
-function ouvrirDetailsPaiement(id) {
-    alert("Détails du paiement pour la demande #" + id);
+
+function ouvrirDetailsPaiement(reference, nomDemandeur, contact, adresse, nomConcerne, lieu, dateNaiss, nbActes, montant, operateur, telephone, refTransaction, urlValider, urlRejeter) {
+    document.getElementById('md_reference').textContent = reference;
+    document.getElementById('md_nom_demandeur').textContent = nomDemandeur;
+    document.getElementById('md_contact_demandeur').textContent = contact;
+    document.getElementById('md_adresse_demandeur').textContent = adresse;
+    document.getElementById('md_nom_concerne').textContent = nomConcerne;
+    document.getElementById('md_lieu_concerne').textContent = lieu;
+    document.getElementById('md_date_concerne').textContent = dateNaiss;
+    document.getElementById('md_nb_actes').textContent = nbActes;
+    document.getElementById('md_montant').textContent = montant;
+    document.getElementById('md_telephone').textContent = telephone;
+    document.getElementById('md_ref_transaction').textContent = refTransaction;
+
+    let operateurTexte = operateur ? operateur.charAt(0).toUpperCase() + operateur.slice(1) : 'Inconnu';
+    document.getElementById('md_operateur').innerHTML = `<span class="badge bg-primary">${operateurTexte} Money</span>`;
+
+    document.getElementById('form_valider').action = urlValider;
+    document.getElementById('form_rejeter').action = urlRejeter;
+
+    var modal = new bootstrap.Modal(document.getElementById('modalDetailsPaiement'));
+    modal.show();
+}
+
+function demanderMotifRejetModale() {
+    var motif = prompt("Veuillez saisir le motif du rejet :");
+    if (motif !== null && motif.trim() !== "") {
+        document.getElementById('md_motif_rejet').value = motif;
+    } else {
+        event.preventDefault();
+    }
 }
 </script>
 

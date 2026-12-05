@@ -67,7 +67,23 @@
                             <span class="badge rounded-pill" style="background-color: #D1FAE5; color: #065F46; font-weight: 500;">Acceptée</span>
                             <span class="text-muted" style="font-size: 13px;">{{ $demande->created_at->format('d/m/Y') }}</span>
                         </div>
-                        <button class="btn btn-sm btn-outline-primary" style="border-radius: 6px; font-size: 13px;" onclick="ouvrirDetailsPaiement({{ $demande->id_demande }})">
+                        <button class="btn btn-sm btn-outline-primary" style="border-radius: 6px; font-size: 13px;" 
+                                onclick="ouvrirDetailsPaiement(
+                                    '{{ $demande->reference }}',
+                                    '{{ $demande->demandeur_prenom }} {{ $demande->demandeur_nom }}',
+                                    '{{ $demande->demandeur_contact }}',
+                                    '{{ $demande->demandeur_adresse }}',
+                                    '{{ $demande->personne_prenom }} {{ $demande->personne_nom }}',
+                                    '{{ $demande->personne_lieu_naissance }}',
+                                    '{{ $demande->personne_date_naissance ? \Carbon\Carbon::parse($demande->personne_date_naissance)->format('d/m/Y') : '' }}',
+                                    '{{ $demande->nombre_actes }}',
+                                    '{{ number_format($demande->prix_total, 0, ',', ' ') }}',
+                                    '{{ $demande->operateur }}',
+                                    '{{ $demande->telephone_payeur }}',
+                                    '{{ $demande->reference_transaction }}',
+                                    '{{ route('super-admin.paiements.valider-en-ligne', $demande->id_demande) }}',
+                                    '{{ route('super-admin.paiements.rejeter-en-ligne', $demande->id_demande) }}'
+                                )">
                             <i class="bi bi-eye"></i> Détails
                         </button>
                     </div>
@@ -137,52 +153,6 @@
                     </div>
                     @if($demande->est_paye)
                         <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-check-circle"></i> PAYÉ</span>
-                    @elseif($demande->statut_paiement === 'en_attente_verification')
-                        <span class="badge bg-warning text-dark fs-6 px-3 py-2"><i class="bi bi-hourglass-split"></i> EN ATTENTE</span>
-                    @else
-                        <span class="badge bg-danger fs-6 px-3 py-2"><i class="bi bi-x-circle"></i> NON PAYÉ</span>
-                    @endif
-                </div>
-                <hr>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-person"></i> Demandeur</h6>
-                        <table class="table table-sm table-borderless mb-0">
-                            <tr><td width="140"><strong>Nom :</strong></td><td>{{ $demande->demandeur_nom }}</td></tr>
-                            <tr><td><strong>Prénom :</strong></td><td>{{ $demande->demandeur_prenom }}</td></tr>
-                            <tr><td><strong>Contact :</strong></td><td>{{ $demande->demandeur_contact }}</td></tr>
-                        </table>
-                    </div>
-                    <div class="col-md-6">
-                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-file-text"></i> Informations</h6>
-                        <table class="table table-sm table-borderless mb-0">
-                            <tr><td width="140"><strong>Service :</strong></td><td>{{ ucfirst($demande->service) }}</td></tr>
-                            <tr><td><strong>Nombre d'actes :</strong></td><td>{{ $demande->nombre_actes }}</td></tr>
-                        </table>
-                    </div>
-                </div>
-                <div style="padding: 20px; background: #EEF2FF; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <div>
-                        <div class="text-muted small mb-1">MONTANT À PAYER</div>
-                        <div style="font-size: 28px; font-weight: 800; color: #4F46E5;">{{ number_format($demande->prix_total ?? 0, 0, ',', ' ') }} Ar</div>
-                    </div>
-                </div>
-                
-                {{-- ✅ ACTIONS (Boutons) --}}
-                <div class="text-end">
-                    @if($demande->est_paye)
-                        {{-- Bouton Télécharger le reçu --}}
-                        <a href="{{ route('super-admin.paiements.recu', $demande->id_demande) }}" target="_blank" class="btn btn-outline-primary btn-sm me-2">
-                            <i class="bi bi-file-earmark-pdf"></i> Télécharger le reçu
-                        </a>
-                        
-                        {{-- Bouton Annuler le paiement --}}
-                        <form action="{{ route('super-admin.paiements.annuler', $demande->id_demande) }}" method="POST" class="d-inline" onsubmit="return confirm('Annuler ce paiement ?');">
-                            @csrf
-                            <button type="submit" class="btn btn-outline-danger btn-sm">
-                                <i class="bi bi-arrow-counterclockwise"></i> Annuler le paiement
-                            </button>
-                        </form>
                     @elseif($demande->statut_paiement === 'en_attente_verification')
                         <span class="text-warning fw-bold"><i class="bi bi-info-circle"></i> En attente de vérification</span>
                     @else
