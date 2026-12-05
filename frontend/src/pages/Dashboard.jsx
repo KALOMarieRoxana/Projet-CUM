@@ -21,8 +21,6 @@ export default function Dashboard() {
   const { colors } = useTheme();
   const navigate = useNavigate();
 
-  // ✅ Les données viennent maintenant du context : pas de refetch au remontage.
-  // Si on est déjà passé une fois par le tableau de bord, elles sont déjà en mémoire.
   const {
     profilDetaille,
     mesDemandes,
@@ -47,7 +45,6 @@ export default function Dashboard() {
   const [succesMdp, setSuccesMdp] = useState('');
   const [chargementMdp, setChargementMdp] = useState(false);
 
-  // Notification temps réel affichée en toast : reflète dernierEvenement du context
   const [notificationRecente, setNotificationRecente] = useState(null);
 
   const menuRef = useRef(null);
@@ -69,79 +66,63 @@ export default function Dashboard() {
 
   const getNomTypeActe = (acte) => {
     if (!acte) return 'Acte';
-
     if (acte.typeActe) {
       return acte.typeActe.nom
         || LABELS_TYPE[acte.typeActe.type_acte]
         || acte.typeActe.type_acte
         || 'Acte';
     }
-
     if (acte.type_acte && typeof acte.type_acte === 'object') {
       return acte.type_acte.nom
         || LABELS_TYPE[acte.type_acte.type_acte]
         || acte.type_acte.type_acte
         || 'Acte';
     }
-
     if (typeof acte.type_acte === 'string' && acte.type_acte) {
       return LABELS_TYPE[acte.type_acte] || acte.type_acte;
     }
-
     if (acte.typeActeRelation) {
       return acte.typeActeRelation.nom
         || LABELS_TYPE[acte.typeActeRelation.type_acte]
         || acte.typeActeRelation.type_acte
         || 'Acte';
     }
-
     if (acte.type_acte_id) {
       const typeObj = typesActes.find(t => t.id === acte.type_acte_id);
       if (typeObj) {
         return typeObj.nom || LABELS_TYPE[typeObj.type_acte] || typeObj.type_acte;
       }
     }
-
     return 'Acte';
   };
 
   const getNomSupplement = (acte) => {
     if (!acte) return null;
-
     if (acte.supplement) {
       return acte.supplement.nom
         || acte.supplement.libelle
         || acte.supplement.description
         || null;
     }
-
     if (acte.supplement_nom) return acte.supplement_nom;
     if (acte.supplement_libelle) return acte.supplement_libelle;
-
     return null;
   };
 
-  // Simple garde d'accès : ne déclenche plus de chargement, le context s'en charge
   useEffect(() => {
     if (!utilisateur) { navigate('/connexion'); }
   }, [utilisateur, navigate]);
 
-  // Affiche le toast quand le context signale un événement (changement de statut,
-  // nouvelle demande...), même si l'événement a été détecté pendant qu'on était
-  // sur une autre page (Statistiques par exemple) grâce au polling centralisé.
   useEffect(() => {
     if (!dernierEvenement) return;
-
     setNotificationRecente(dernierEvenement);
     const t = setTimeout(() => {
       setNotificationRecente(null);
       viderDernierEvenement();
     }, 6000);
-
     return () => clearTimeout(t);
   }, [dernierEvenement, viderDernierEvenement]);
 
-  // Fermer le menu si clic extérieur
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -184,6 +165,31 @@ export default function Dashboard() {
     setConfirmerMotDePasse('');
     setErreurMdp('');
     setSuccesMdp('');
+  };
+
+  const ouvrirPaiement = (demande) => {
+    navigate(`/paiement/${demande.id_demande}`);
+  };
+
+  // ✅ FONCTION POUR TÉLÉCHARGER LE REÇU (Utilise Axios pour envoyer le Token)
+  const telechargerRecu = async (idDemande, reference) => {
+    try {
+      const response = await api.get(`/demandes/${idDemande}/recu`, {
+        responseType: 'blob', // Important pour récupérer un fichier binaire (PDF)
+      });
+      
+      // Créer un lien temporaire pour déclencher le téléchargement
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Recu_Paiement_${reference}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error("Erreur lors du téléchargement", error);
+      alert("Impossible de télécharger le reçu. Assurez-vous que le paiement est validé.");
+    }
   };
 
   const handleChangerMotDePasse = async (e) => {
@@ -289,7 +295,6 @@ export default function Dashboard() {
       {/* ===== CONTENU PRINCIPAL ===== */}
       <div style={{ marginLeft: 240, flex: 1, padding: '32px 32px' }}>
 
-        {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
           <div>
             <div style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 4 }}>Bienvenue,</div>
@@ -298,7 +303,6 @@ export default function Dashboard() {
             </h1>
           </div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            {/* compteurNotifications (du context) force le NotificationBell à se recharger */}
             <NotificationBell key={compteurNotifications} />
             <ThemeSwitcher />
 
@@ -309,7 +313,6 @@ export default function Dashboard() {
               </button>
             </Link>
 
-            {/* Profil avec menu */}
             <div ref={menuRef} style={{ position: 'relative' }}>
               <div onClick={toggleMenuProfil} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px 6px 6px', borderRadius: 50, border: `1px solid ${colors.cardBorder}`, background: colors.card, cursor: 'pointer', boxShadow: menuProfilOuvert ? '0 4px 6px rgba(0,0,0,0.1)' : 'none' }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: colors.primaryGradient, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#fff' }}>
@@ -365,36 +368,24 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* NOTIFICATION TEMPS RÉEL (changement de statut, alimentée par le context) */}
         {notificationRecente && (
           <div
             style={{
-              position: 'fixed',
-              top: 24,
-              right: 24,
-              zIndex: 3000,
-              padding: '14px 20px',
-              borderRadius: 12,
+              position: 'fixed', top: 24, right: 24, zIndex: 3000,
+              padding: '14px 20px', borderRadius: 12,
               background: notificationRecente.type === 'success' ? '#D1FAE5' : '#FEE2E2',
               border: `1px solid ${notificationRecente.type === 'success' ? '#10B981' : '#EF4444'}`,
               color: notificationRecente.type === 'success' ? '#065F46' : '#991B1B',
-              fontSize: 13,
-              fontWeight: 600,
+              fontSize: 13, fontWeight: 600,
               boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              animation: 'slideIn 0.3s ease-out',
-              maxWidth: 400,
+              display: 'flex', alignItems: 'center', gap: 10,
+              animation: 'slideIn 0.3s ease-out', maxWidth: 400,
             }}
           >
             <Bell size={18} />
             <span style={{ flex: 1 }}>{notificationRecente.message}</span>
             <button
-              onClick={() => {
-                setNotificationRecente(null);
-                viderDernierEvenement();
-              }}
+              onClick={() => { setNotificationRecente(null); viderDernierEvenement(); }}
               style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}
             >
               <X size={16} />
@@ -402,7 +393,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* NOTIFICATION DES DEMANDES ACCEPTÉES */}
         {notifications.length > 0 && (
           <div style={{ background: '#D1FAE5', border: '1px solid #10B981', borderRadius: 12, padding: 16, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#10B981', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -419,7 +409,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ===== CARTES STATISTIQUES ===== */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
           {[
             { label: 'Total demandes', valeur: totalDemandes, icon: FileText, couleur: colors.primary, bg: colors.primaryLight },
@@ -441,7 +430,6 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* ===== MES DEMANDES ===== */}
         <div style={{ background: colors.card, borderRadius: 14, border: `1px solid ${colors.cardBorder}`, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', marginBottom: 24 }}>
           <div style={{ padding: '20px 24px', borderBottom: `1px solid ${colors.cardBorder}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: colors.text }}>Mes demandes</h3>
@@ -450,8 +438,6 @@ export default function Dashboard() {
             </Link>
           </div>
 
-          {/* chargement ne vaut true que lors du tout premier accès (avant que le context
-              n'ait jamais rien mis en cache) ; un retour depuis Statistiques ne le redéclenche pas */}
           {chargement ? (
             <div style={{ padding: 24, textAlign: 'center', color: colors.textSecondary, fontSize: 13 }}>Chargement…</div>
           ) : mesDemandes.length === 0 ? (
@@ -597,31 +583,136 @@ export default function Dashboard() {
                         </div>
                       )}
 
-                      {d.statut === 'acceptée' && d.pdf_path && (
-                        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px dashed ${colors.cardBorder}` }}>
-                          <a
-                            href={`${API_URL}/demandes/${d.id_demande}/pdf`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                      {d.statut === 'acceptée' && (
+                        <div
+                          style={{
+                            marginTop: 14,
+                            paddingTop: 12,
+                            borderTop: `1px dashed ${colors.cardBorder}`,
+                          }}
+                        >
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                            {d.statut_paiement === 'paye' && (
+                              <span style={{
+                                fontSize: 11, padding: '4px 10px', borderRadius: 20,
+                                background: '#D1FAE5', color: '#065F46',
+                                fontWeight: 700, border: '1px solid #10B981',
+                              }}>
+                                ✓ Payé
+                              </span>
+                            )}
+                            {d.statut_paiement === 'en_attente_verification' && (
+                              <span style={{
+                                fontSize: 11, padding: '4px 10px', borderRadius: 20,
+                                background: '#FEF3C7', color: '#92400E',
+                                fontWeight: 700, border: '1px solid #F59E0B',
+                              }}>
+                                ⏳ En attente de vérification
+                              </span>
+                            )}
+                            {d.statut_paiement === 'rejete' && (
+                              <span style={{
+                                fontSize: 11, padding: '4px 10px', borderRadius: 20,
+                                background: '#FEE2E2', color: '#991B1B',
+                                fontWeight: 700, border: '1px solid #EF4444',
+                              }}>
+                                ✗ Paiement rejeté
+                              </span>
+                            )}
+                          </div>
+
+                          <div
                             style={{
-                              padding: '8px 16px',
-                              borderRadius: 8,
-                              background: '#10B981',
-                              color: '#fff',
-                              fontSize: 12,
-                              fontWeight: 600,
-                              textDecoration: 'none',
-                              display: 'inline-flex',
+                              display: 'flex',
+                              justifyContent: 'space-between',
                               alignItems: 'center',
-                              gap: 6,
-                              boxShadow: '0 2px 6px rgba(16,185,129,0.25)',
-                              transition: 'transform 0.15s',
+                              gap: 16,
+                              flexWrap: 'wrap',
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
-                            onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                           >
-                            <Download size={14} /> Imprimer Demande
-                          </a>
+                            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                              {d.pdf_path && (
+                                <a
+                                  href={`${API_URL}/demandes/${d.id_demande}/pdf`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{
+                                    padding: '8px 16px',
+                                    borderRadius: 8,
+                                    background: '#10B981',
+                                    color: '#fff',
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    textDecoration: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    boxShadow: '0 2px 6px rgba(16,185,129,0.25)',
+                                    transition: 'transform 0.15s',
+                                  }}
+                                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+                                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                                >
+                                  <Download size={14} /> Imprimer Demande
+                                </a>
+                              )}
+
+                              {/* ✅ BOUTON REÇU : Utilise la fonction Axios pour télécharger */}
+                              {d.statut_paiement === 'paye' && (
+                                <button
+                                  onClick={() => telechargerRecu(d.id_demande, d.reference)}
+                                  style={{
+                                    padding: '8px 16px',
+                                    borderRadius: 8,
+                                    background: '#4F46E5',
+                                    color: '#fff',
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    boxShadow: '0 2px 6px rgba(79,70,229,0.25)',
+                                    transition: 'transform 0.15s',
+                                  }}
+                                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+                                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                                >
+                                  <FileText size={14} /> Télécharger le reçu
+                                </button>
+                              )}
+                            </div>
+
+                            <div>
+                              {(!d.statut_paiement ||
+                                d.statut_paiement === 'non_paye' ||
+                                d.statut_paiement === 'rejete') && (
+                                <button
+                                  onClick={() => ouvrirPaiement(d)}
+                                  style={{
+                                    padding: '8px 16px',
+                                    borderRadius: 8,
+                                    background: '#3B82F6',
+                                    color: '#fff',
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    boxShadow: '0 2px 6px rgba(59,130,246,0.3)',
+                                    transition: 'transform 0.15s',
+                                  }}
+                                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+                                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                                >
+                                   Payer maintenant
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -636,7 +727,6 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* ===== SERVICES DISPONIBLES ===== */}
         <div style={{ background: colors.card, borderRadius: 14, border: `1px solid ${colors.cardBorder}`, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
           <h4 style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 600, color: colors.text }}>Services disponibles</h4>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

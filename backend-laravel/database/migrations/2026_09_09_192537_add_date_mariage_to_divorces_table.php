@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('divorces', function (Blueprint $table) {
-            $table->date('date_mariage')->nullable()->after('prenom_epouse');
-        });
+        if (!Schema::hasColumn('divorces', 'date_mariage')) {
+            Schema::table('divorces', function (Blueprint $table) {
+                $table->date('date_mariage')->nullable();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('divorces', function (Blueprint $table) {
-            $table->dropColumn('date_mariage');
-        });
+        // Colonne créée par create_divorces_table : rien à supprimer ici.
     }
 };

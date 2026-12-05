@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DemandeController;
 use App\Http\Controllers\TypeActeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\CitoyenPaiementController;
 use App\Http\Middleware\CorsLocal;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,9 @@ Route::middleware(CorsLocal::class)->group(function () {
         Route::post('/notifications/{id}/marquer-lue', [NotificationController::class, 'marquerLue']);
         Route::post('/notifications/marquer-toutes-lues', [NotificationController::class, 'marquerToutesLues']);
         Route::get('/notifications/{id}/pdf', [NotificationController::class, 'telechargerPdf']);
+        Route::post('/paiements/especes', [CitoyenPaiementController::class, 'choisirEspeces']);
+        Route::post('/paiements/mobile-money', [CitoyenPaiementController::class, 'soumettreMobileMoney']);
+        Route::get('/demandes/{id}/recu', [CitoyenPaiementController::class, 'telechargerRecu']);
         
         Route::get('/serveur/statut', function (\Illuminate\Http\Request $request) {
             return response()->json([

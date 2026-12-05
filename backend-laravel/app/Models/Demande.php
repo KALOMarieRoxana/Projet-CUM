@@ -47,6 +47,15 @@ class Demande extends Model
         'date_paiement',
         'encaisse_par',
         'statut_avant_archive',
+        // ✅ AJOUT DES CHAMPS POUR LE PAIEMENT MOBILE MONEY
+        'statut_paiement',
+        'mode_paiement',
+        'operateur',
+        'telephone_payeur',
+        'reference_transaction',
+        'verifie_par',
+        'verifie_le',
+        'motif_rejet',
     ];
 
     protected $casts = [
@@ -60,6 +69,8 @@ class Demande extends Model
         'date_paiement' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+         // ✅ AJOUT
+        'verifie_le' => 'datetime',
     ];
 
     // ============================================================

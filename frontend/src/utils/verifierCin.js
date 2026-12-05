@@ -1,9 +1,9 @@
+
 import { createWorker } from 'tesseract.js';
 
-// Mots-clés typiques retrouvés sur une carte d'identité nationale (CIN) malgache.
 const MOTS_CLES_CIN = [
   'REPOBLIKA',
-  "MADAGASIKARA",
+  'MADAGASIKARA',
   "CARTE D'IDENTITE",
   'CARTE DIDENTITE',
   'IDENTITE NATIONALE',
@@ -22,6 +22,8 @@ function normaliser(texte) {
 
 export async function verifierImageCin(fichier, onProgress) {
   const worker = await createWorker('fra', 1, {
+    workerPath: '/tesseract/worker.min.js',
+
     logger: (m) => {
       if (m.status === 'recognizing text' && onProgress) {
         onProgress(Math.round(m.progress * 100));
@@ -31,17 +33,20 @@ export async function verifierImageCin(fichier, onProgress) {
 
   try {
     const { data } = await worker.recognize(fichier);
+
     const texteNormalise = normaliser(data.text || '');
 
     const contientMotCle = MOTS_CLES_CIN.some((mot) =>
       texteNormalise.includes(normaliser(mot))
     );
+
     const contientNumero = /\d{6,}/.test(texteNormalise);
 
     return {
-      valide: contientMotCle || contientNumero,
+      valide: contientMotCle && contientNumero,
       texteDetecte: data.text
     };
+
   } finally {
     await worker.terminate();
   }

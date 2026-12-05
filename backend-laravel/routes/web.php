@@ -2,12 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemandeController;
 use App\Http\Controllers\DemandePdfController;
 use App\Http\Controllers\CitoyenController;
 use App\Http\Controllers\TypeActeAdminController;
+use App\Http\Controllers\TypeActeController;
 use App\Http\Controllers\NotificationAdminController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\AdminController;
@@ -111,6 +113,11 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/paiements', [PaiementController::class, 'index'])->name('paiements.index');
         Route::post('/paiements/{id}/marquer-paye', [PaiementController::class, 'marquerPaye'])->name('paiements.marquer-paye');
         Route::post('/paiements/{id}/annuler', [PaiementController::class, 'annuler'])->name('paiements.annuler');
+            // ✅ Routes pour les paiements en ligne
+        Route::post('/paiements/{id}/valider-en-ligne', [App\Http\Controllers\PaiementController::class, 'validerPaiementEnLigne'])->name('paiements.valider-en-ligne');
+        Route::post('/paiements/{id}/rejeter-en-ligne', [App\Http\Controllers\PaiementController::class, 'rejeterPaiementEnLigne'])->name('paiements.rejeter-en-ligne');
+        Route::get('/paiements/{id}/recu', [App\Http\Controllers\PaiementController::class, 'telechargerRecu'])->name('paiements.recu');
+        Route::get('/paiements/{id}/recu', [PaiementController::class, 'telechargerRecu'])->name('admin.paiements.recu');
         // ✅ NOUVELLES ROUTES
         Route::post('/demandes/{id}/traiter', [DemandeController::class, 'traiter'])->name('demandes.traiter');
         Route::post('/demandes/items/{id}/traiter', [DemandeController::class, 'traiterItem'])->name('demandes.traiter-item');
@@ -171,6 +178,11 @@ Route::middleware(['auth', 'role:super_admin'])
         Route::get('/paiements', [PaiementController::class, 'index'])->name('paiements.index');
         Route::post('/paiements/{id}/marquer-paye', [PaiementController::class, 'marquerPaye'])->name('paiements.marquer-paye');
         Route::post('/paiements/{id}/annuler', [PaiementController::class, 'annuler'])->name('paiements.annuler');
+            // ✅ Routes pour les paiements en ligne
+        Route::post('/paiements/{id}/valider-en-ligne', [App\Http\Controllers\PaiementController::class, 'validerPaiementEnLigne'])->name('paiements.valider-en-ligne');
+        Route::post('/paiements/{id}/rejeter-en-ligne', [App\Http\Controllers\PaiementController::class, 'rejeterPaiementEnLigne'])->name('paiements.rejeter-en-ligne');
+        Route::get('/paiements/{id}/recu', [App\Http\Controllers\PaiementController::class, 'telechargerRecu'])->name('paiements.recu');
+        Route::get('/paiements/{id}/recu', [PaiementController::class, 'telechargerRecu'])->name('super-admin.paiements.recu');
 
         // ✅ NOUVELLES ROUTES
         Route::post('/demandes/{id}/traiter', [DemandeController::class, 'traiter'])->name('demandes.traiter');
@@ -223,6 +235,14 @@ Route::middleware(['auth', 'role:super_admin'])
             AdminController::class,
             'destroy'
         ])->name('admins.destroy');
+    });
+    Route::get('/test-email', function () {
+        Mail::raw('Test email Projet-CUM : envoi réussi !', function ($message) {
+            $message->to('TON_EMAIL@gmail.com')
+                ->subject('Test Projet-CUM');
+        });
+
+        return 'Email envoyé avec succès !';
     });
 
 // =============================

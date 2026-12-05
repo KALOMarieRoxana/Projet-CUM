@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import VerifierEmail from './pages/VerifierEmail';
 import Dashboard from './pages/Dashboard';
+import Paiement from './pages/Paiement';
 import MesDemandes from './pages/MesDemandes'; 
 import NouvelleDemande from './pages/NouvelleDemande';
 import Statistiques from './pages/Statistiques';
@@ -27,6 +28,7 @@ function AppRoutes() {
       <Route path="/inscription" element={<Register />} />
       <Route path="/verifier-email" element={<VerifierEmail />} />
       <Route path="/tableau-de-bord" element={<RouteProtegee><Dashboard /></RouteProtegee>} />
+      <Route path="/paiement/:idDemande" element={<Paiement />} />
       <Route path="/mes-demandes" element={<RouteProtegee><MesDemandes /></RouteProtegee>} />
       <Route path="/nouvelle-demande" element={<RouteProtegee><NouvelleDemande /></RouteProtegee>} />
       <Route path="/statistiques" element={<RouteProtegee><Statistiques /></RouteProtegee>} />

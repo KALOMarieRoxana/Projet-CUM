@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Demande;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Barryvdh\DomPDF\Facade\Pdf; // ✅ Ajout de l'import pour le PDF
 
 class PaiementController extends Controller
 {
@@ -32,20 +33,27 @@ class PaiementController extends Controller
                 ->get();
         }
 
-        // ✅ Statistiques globales
+        // ✅ Statistiques globales (incluant les paiements en ligne)
         $stats = [
             'total'    => Demande::whereIn('statut', ['acceptée', 'acceptee'])->count(),
             'paye'     => Demande::where('est_paye', true)->count(),
             'non_paye' => Demande::where('est_paye', false)
                                 ->whereIn('statut', ['acceptée', 'acceptee'])
                                 ->count(),
+            'en_attente_verification' => Demande::where('statut_paiement', 'en_attente_verification')->count(),
         ];
         
+        // ✅ Récupérer les demandes en attente de vérification Mobile Money
+        $paiementsEnLigne = Demande::with(['citoyen', 'demandeActes.typeActe'])
+            ->where('statut_paiement', 'en_attente_verification')
+            ->latest()
+            ->get();
+        
         if ($request->routeIs('super-admin.*')) {
-            return view('super-admin.paiements.index', compact('demandes', 'stats', 'reference'));
+            return view('super-admin.paiements.index', compact('demandes', 'stats', 'reference', 'paiementsEnLigne'));
         }
 
-        return view('admin.paiements.index', compact('demandes', 'stats', 'reference'));
+        return view('admin.paiements.index', compact('demandes', 'stats', 'reference', 'paiementsEnLigne'));
     }
 
     /**
@@ -66,15 +74,89 @@ class PaiementController extends Controller
         }
 
         $demande->update([
-            'est_paye'      => true,
-            'date_paiement' => now(),
-            'encaisse_par'  => Auth::id(),
+            'est_paye'        => true,
+            'date_paiement'   => now(),
+            'encaisse_par'    => Auth::id(),
+            'statut_paiement' => 'paye',
+            'mode_paiement'   => 'espece',
         ]);
 
         return back()->with('success', "Paiement encaissé en espèces pour la référence {$demande->reference}.");
     }
-    // Liste DEMANDE PAYE
 
+    /**
+     * ═══════════════════════════════════════════════════════════
+     * VALIDER UN PAIEMENT EN LIGNE (MOBILE MONEY)
+     * ═══════════════════════════════════════════════════════════
+     */
+    public function validerPaiementEnLigne($id)
+    {
+        $demande = Demande::findOrFail($id);
+
+        if ($demande->statut_paiement !== 'en_attente_verification') {
+            return back()->with('error', 'Aucun paiement en attente de vérification pour cette demande.');
+        }
+
+        $demande->update([
+            'statut_paiement' => 'paye',
+            'est_paye'        => true,
+            'date_paiement'   => now(),
+            'verifie_par'     => Auth::id(),
+            'verifie_le'      => now(),
+            'motif_rejet'     => null,
+        ]);
+
+        return back()->with('success', "Le paiement Mobile Money ({$demande->operateur}) de la référence {$demande->reference} a été validé avec succès.");
+    }
+
+    /**
+     * ═══════════════════════════════════════════════════════════
+     * REJETER UN PAIEMENT EN LIGNE (MOBILE MONEY)
+     * ═══════════════════════════════════════════════════════════
+     */
+    public function rejeterPaiementEnLigne(Request $request, $id)
+    {
+        $request->validate([
+            'motif_rejet' => 'required|string|max:500'
+        ]);
+
+        $demande = Demande::findOrFail($id);
+
+        if ($demande->statut_paiement !== 'en_attente_verification') {
+            return back()->with('error', 'Aucun paiement en attente de vérification pour cette demande.');
+        }
+
+        $demande->update([
+            'statut_paiement' => 'rejete',
+            'est_paye'        => false,
+            'verifie_par'     => Auth::id(),
+            'verifie_le'      => now(),
+            'motif_rejet'     => $request->motif_rejet,
+        ]);
+
+        return back()->with('success', "Le paiement de la référence {$demande->reference} a été rejeté.");
+    }
+
+    /**
+     * ═══════════════════════════════════════════════════════════
+     * TÉLÉCHARGER LE REÇU PDF
+     * ═══════════════════════════════════════════════════════════
+     */
+    public function telechargerRecu($id)
+    {
+        $demande = Demande::with(['citoyen', 'demandeActes.typeActe'])->findOrFail($id);
+
+        if ($demande->statut_paiement !== 'paye' && !$demande->est_paye) {
+            return back()->with('error', 'Le reçu n\'est disponible que pour les paiements validés.');
+        }
+
+        // Génération du PDF à partir de la vue Blade
+        $pdf = Pdf::loadView('pdf.recu_paiement', compact('demande'));
+        
+        return $pdf->download("Recu_Paiement_{$demande->reference}.pdf");
+    }
+
+    // Liste DEMANDE PAYE
     public function liste(Request $request)
     {
         // ✅ Mois sélectionné (par défaut : mois actuel)
@@ -138,9 +220,12 @@ class PaiementController extends Controller
         $demande = Demande::findOrFail($id);
 
         $demande->update([
-            'est_paye'      => false,
-            'date_paiement' => null,
-            'encaisse_par'  => null,
+            'est_paye'        => false,
+            'date_paiement'   => null,
+            'encaisse_par'    => null,
+            'statut_paiement' => 'non_paye',
+            'verifie_par'     => null,
+            'verifie_le'      => null,
         ]);
 
         return back()->with('success', "Paiement annulé pour la référence {$demande->reference}.");
