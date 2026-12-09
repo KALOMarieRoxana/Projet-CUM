@@ -308,11 +308,32 @@ export default function NouvelleDemande() {
     });
   };
 
+  // ✅ PRIX DES ACTES SELON VOS TARIFS EXACTS
   const getPrixActe = (typeKey, langue, modeService) => {
-    const typeObj = typesActes.find(t => t.type_acte === typeKey);
-    if (!typeObj) return 0;
-    const champ = `montant${modeService.charAt(0).toUpperCase() + modeService.slice(1)}${langue.toUpperCase()}`;
-    return parseFloat(typeObj[champ]) || 0;
+    const grille = {
+      naissance: {
+        standard: { mg: 3000, fr: 7000 },
+        express:  { mg: 7000, fr: 12000 }
+      },
+      mariage: {
+        standard: { mg: 3000, fr: 7000 },
+        express:  { mg: 7000, fr: 12000 }
+      },
+      deces: {
+        standard: { mg: 3000, fr: 7000 },
+        express:  { mg: 7000, fr: 12000 }
+      },
+      divorces: {
+        standard: { mg: 12000, fr: 12000 },
+        express:  { mg: 17000, fr: 17000 }
+      }
+    };
+
+    const typeGrille = grille[typeKey];
+    if (!typeGrille) return 0;
+
+    const serviceGrille = typeGrille[modeService] || typeGrille.standard;
+    return serviceGrille[langue] || serviceGrille.mg || 0;
   };
 
   // ✅ CALCUL DES PRIX DES SUPPLÉMENTS (LOCAUX + API)
