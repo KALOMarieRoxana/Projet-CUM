@@ -36,6 +36,58 @@ const OPTIONS_RELATION = [
   { value: 'autre', label: 'Autre' },
 ];
 
+// ✅ COMMANDES SUPPLÉMENTAIRES AVEC VOS PRIX EXACTS
+const COMMANDES_SUPPLEMENTAIRES = [
+  { 
+    id: 1, 
+    nom: 'Coutume', 
+    prix_standard_mg: 52000, 
+    prix_express_mg: 72000,
+    prix_standard_fr: 52000, 
+    prix_express_fr: 72000 
+  },
+  { 
+    id: 2, 
+    nom: 'Bulletin de naissance', 
+    prix_standard_mg: 4000, 
+    prix_express_mg: 7000,
+    prix_standard_fr: 4000, 
+    prix_express_fr: 7000 
+  },
+  { 
+    id: 3, 
+    nom: 'Extrait de naissance', 
+    prix_standard_mg: 4000, 
+    prix_express_mg: 7000,
+    prix_standard_fr: 4000, 
+    prix_express_fr: 7000 
+  },
+  { 
+    id: 4, 
+    nom: 'Matrimonial', 
+    prix_standard_mg: 52000, 
+    prix_express_mg: 72000,
+    prix_standard_fr: 52000, 
+    prix_express_fr: 72000 
+  },
+  { 
+    id: 5, 
+    nom: 'Célibat', 
+    prix_standard_mg: 5000, 
+    prix_express_mg: 7000,
+    prix_standard_fr: 5000, 
+    prix_express_fr: 7000 
+  },
+  { 
+    id: 6, 
+    nom: 'Légitimation', 
+    prix_standard_mg: 3000, 
+    prix_express_mg: 7000,
+    prix_standard_fr: 7000, 
+    prix_express_fr: 12000 
+  },
+];
+
 const CHAMPS_SPECIFIQUES = {
   naissance: [
     { name: 'personne_sexe', label: 'Sexe', type: 'select', options: [{ value: 'M', label: 'Masculin' }, { value: 'F', label: 'Féminin' }], required: true },
@@ -83,11 +135,6 @@ const ICONES_TYPE = {
   divorces: Scale,
 };
 
-// ✅ Cache en mémoire (au niveau du module), partagé entre tous les montages
-// du composant. Tant que l'onglet n'est pas rechargé, le profil n'est
-// récupéré qu'une seule fois via l'API : si on quitte la page puis qu'on y
-// revient, le profil déjà connu est réutilisé instantanément, sans nouvel
-// appel réseau et sans réafficher un état de chargement.
 let profilCacheGlobal = null;
 
 export default function NouvelleDemande() {
@@ -134,7 +181,11 @@ export default function NouvelleDemande() {
 
   const estMoiMeme = form.demandeur_relation === 'moi_meme';
 
+  // ✅ RECHERCHE DES SUPPLÉMENTS (LOCAUX POUR NAISSANCE, API POUR LES AUTRES)
   const supplementsDisponibles = useMemo(() => {
+    if (selectionActe.type_acte === 'naissance') {
+      return COMMANDES_SUPPLEMENTAIRES;
+    }
     const typeObj = typesActes.find(t => t.type_acte === selectionActe.type_acte);
     return typeObj?.supplements || [];
   }, [typesActes, selectionActe.type_acte]);
@@ -193,9 +244,6 @@ export default function NouvelleDemande() {
   };
 
   const chargerProfil = async () => {
-    // ✅ Si le profil est déjà en cache (visite précédente pendant cette
-    // session de navigation), on l'affiche directement sans appel API
-    // et sans passer par un quelconque état de chargement.
     if (profilCacheGlobal) {
       setProfilDetaille(profilCacheGlobal);
       appliquerProfilAuForm(profilCacheGlobal);
@@ -205,7 +253,7 @@ export default function NouvelleDemande() {
     try {
       const res = await api.get('/auth/profil');
       const user = res.data.utilisateur;
-      profilCacheGlobal = user; // mise en cache pour les prochains montages
+      profilCacheGlobal = user;
       setProfilDetaille(user);
       appliquerProfilAuForm(user);
     } catch (err) {
@@ -213,12 +261,19 @@ export default function NouvelleDemande() {
     }
   };
 
+  // ✅ MODIFICATION : Vider les champs si on ne choisit pas "Moi-même"
   useEffect(() => {
     if (estMoiMeme) {
       setForm(prev => ({
         ...prev,
         personne_nom: prev.demandeur_nom,
         personne_prenom: prev.demandeur_prenom,
+      }));
+    } else {
+      setForm(prev => ({
+        ...prev,
+        personne_nom: '',
+        personne_prenom: '',
       }));
     }
   }, [form.demandeur_relation, form.demandeur_nom, form.demandeur_prenom, estMoiMeme]);
@@ -260,8 +315,18 @@ export default function NouvelleDemande() {
     return parseFloat(typeObj[champ]) || 0;
   };
 
+  // ✅ CALCUL DES PRIX DES SUPPLÉMENTS (LOCAUX + API)
   const getPrixSupplement = (typeKey, supplementId, langue, modeService) => {
     if (!supplementId) return 0;
+    
+    if (typeKey === 'naissance') {
+      const supp = COMMANDES_SUPPLEMENTAIRES.find(s => s.id === supplementId);
+      if (!supp) return 0;
+      const prixStandard = langue === 'mg' ? supp.prix_standard_mg : supp.prix_standard_fr;
+      const prixExpress = langue === 'mg' ? supp.prix_express_mg : supp.prix_express_fr;
+      return modeService === 'express' ? prixExpress : prixStandard;
+    }
+
     const typeObj = typesActes.find(t => t.type_acte === typeKey);
     if (!typeObj?.supplements) return 0;
     const supp = typeObj.supplements.find(s => s.id === supplementId);
@@ -272,6 +337,9 @@ export default function NouvelleDemande() {
 
   const getNomSupplement = (typeKey, supplementId) => {
     if (!supplementId) return null;
+    if (typeKey === 'naissance') {
+      return COMMANDES_SUPPLEMENTAIRES.find(s => s.id === supplementId)?.nom || null;
+    }
     const typeObj = typesActes.find(t => t.type_acte === typeKey);
     return typeObj?.supplements?.find(s => s.id === supplementId)?.nom || null;
   };
@@ -449,7 +517,7 @@ export default function NouvelleDemande() {
   };
 
   if (!utilisateur) {
-    return null; // Le useEffect redirige automatiquement vers /connexion
+    return null; 
   }
 
   const champsSpecifiques = CHAMPS_SPECIFIQUES[selectionActe.type_acte] || [];
@@ -670,9 +738,9 @@ export default function NouvelleDemande() {
                       onChange={handleSelectionActeChange}
                       style={{ width: '100%', padding: '10px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13, background: '#FFF' }}
                     >
-                      <option value=""> Sélectionnez un Commande avec acte</option>
+                      <option value="">Sélectionnez une commande avec acte</option>
                       {supplementsDisponibles.map(supp => {
-                        const prixSupp = parseFloat(supp[`prix_${form.service}_${selectionActe.langue}`]) || 0;
+                        const prixSupp = getPrixSupplement(selectionActe.type_acte, supp.id, selectionActe.langue, form.service);
                         return (
                           <option key={supp.id} value={supp.id}>
                             {supp.nom} — {new Intl.NumberFormat('fr-FR').format(prixSupp)} Ar
@@ -680,11 +748,6 @@ export default function NouvelleDemande() {
                         );
                       })}
                     </select>
-                    {getNomSupplement(selectionActe.type_acte, selectionActe.supplement_id) && (
-                      <div style={{ fontSize: 11, color: '#6B7280', marginTop: 4, fontStyle: 'italic' }}>
-                        {supplementsDisponibles.find(s => s.id === selectionActe.supplement_id)?.description}
-                      </div>
-                    )}
                   </div>
 
                   {selectionActe.supplement_id && (

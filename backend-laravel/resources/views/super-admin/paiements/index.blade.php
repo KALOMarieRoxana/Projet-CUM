@@ -154,6 +154,48 @@
                     @if($demande->est_paye)
                         <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-check-circle"></i> PAYÉ</span>
                     @elseif($demande->statut_paiement === 'en_attente_verification')
+                        <span class="badge bg-warning text-dark fs-6 px-3 py-2"><i class="bi bi-hourglass-split"></i> EN ATTENTE</span>
+                    @else
+                        <span class="badge bg-danger fs-6 px-3 py-2"><i class="bi bi-x-circle"></i> NON PAYÉ</span>
+                    @endif
+                </div>
+                <hr>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-person"></i> Demandeur</h6>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td width="140"><strong>Nom :</strong></td><td>{{ $demande->demandeur_nom }}</td></tr>
+                            <tr><td><strong>Prénom :</strong></td><td>{{ $demande->demandeur_prenom }}</td></tr>
+                            <tr><td><strong>Contact :</strong></td><td>{{ $demande->demandeur_contact }}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-file-text"></i> Informations</h6>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td width="140"><strong>Service :</strong></td><td>{{ ucfirst($demande->service) }}</td></tr>
+                            <tr><td><strong>Nombre d'actes :</strong></td><td>{{ $demande->nombre_actes }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                <div style="padding: 20px; background: #EEF2FF; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <div class="text-muted small mb-1">MONTANT À PAYER</div>
+                        <div style="font-size: 28px; font-weight: 800; color: #4F46E5;">{{ number_format($demande->prix_total ?? 0, 0, ',', ' ') }} Ar</div>
+                    </div>
+                </div>
+                
+                <div class="text-end">
+                    @if($demande->est_paye)
+                        <a href="{{ route('super-admin.paiements.recu', $demande->id_demande) }}" target="_blank" class="btn btn-outline-primary btn-sm me-2">
+                            <i class="bi bi-file-earmark-pdf"></i> Télécharger le reçu
+                        </a>
+                        <form action="{{ route('super-admin.paiements.annuler', $demande->id_demande) }}" method="POST" class="d-inline" onsubmit="return confirm('Annuler ce paiement ?');">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-arrow-counterclockwise"></i> Annuler le paiement
+                            </button>
+                        </form>
+                    @elseif($demande->statut_paiement === 'en_attente_verification')
                         <span class="text-warning fw-bold"><i class="bi bi-info-circle"></i> En attente de vérification</span>
                     @else
                         <form action="{{ route('super-admin.paiements.marquer-paye', $demande->id_demande) }}" method="POST" class="d-inline">
@@ -179,6 +221,80 @@
     </div>
 @endif
 
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODALE DÉTAILS PAIEMENT                                     -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="modalDetailsPaiement" tabindex="-1" aria-labelledby="modalDetailsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="modalDetailsLabel">Détails du Paiement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-person"></i> Demandeur</h6>
+                        <table class="table table-sm table-borderless">
+                            <tr><td width="120"><strong>Nom :</strong></td><td id="md_nom_demandeur"></td></tr>
+                            <tr><td><strong>Contact :</strong></td><td id="md_contact_demandeur"></td></tr>
+                            <tr><td><strong>Adresse :</strong></td><td id="md_adresse_demandeur"></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-people"></i> Concerné</h6>
+                        <table class="table table-sm table-borderless">
+                            <tr><td width="120"><strong>Nom :</strong></td><td id="md_nom_concerne"></td></tr>
+                            <tr><td><strong>Lieu naiss. :</strong></td><td id="md_lieu_concerne"></td></tr>
+                            <tr><td><strong>Date naiss. :</strong></td><td id="md_date_concerne"></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <strong>Référence Demande :</strong><br>
+                        <span id="md_reference" class="badge bg-secondary fs-6 mt-1"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Nombre d'actes :</strong><br>
+                        <span id="md_nb_actes" class="fs-6 mt-1"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Montant Total :</strong><br>
+                        <span id="md_montant" class="text-success fw-bold fs-5"></span> Ar
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded border mb-3">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-phone"></i> Détails Mobile Money</h6>
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><td width="150"><strong>Opérateur :</strong></td><td id="md_operateur"></td></tr>
+                        <tr><td><strong>Téléphone Payeur :</strong></td><td id="md_telephone"></td></tr>
+                        <tr><td><strong>Réf. Transaction :</strong></td><td id="md_ref_transaction" class="fw-bold text-danger"></td></tr>
+                    </table>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+                <div>
+                    <form id="form_rejeter" method="POST" class="d-inline" onsubmit="return confirm('Confirmer le rejet de ce paiement ?');">
+                        @csrf
+                        <input type="hidden" name="motif_rejet" id="md_motif_rejet">
+                        <button type="submit" class="btn btn-danger me-2" onclick="demanderMotifRejetModale()">Rejeter</button>
+                    </form>
+                    <form id="form_valider" method="POST" class="d-inline" onsubmit="return confirm('Confirmer la validation du paiement ?');">
+                        @csrf
+                        <button type="submit" class="btn btn-success">Valider le paiement</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function demanderMotifRejet(id) {
     var motif = prompt("Veuillez saisir le motif du rejet :");
@@ -187,8 +303,37 @@ function demanderMotifRejet(id) {
         document.getElementById('motif_' + id).closest('form').submit();
     }
 }
-function ouvrirDetailsPaiement(id) {
-    alert("Détails du paiement pour la demande #" + id);
+
+function ouvrirDetailsPaiement(reference, nomDemandeur, contact, adresse, nomConcerne, lieu, dateNaiss, nbActes, montant, operateur, telephone, refTransaction, urlValider, urlRejeter) {
+    document.getElementById('md_reference').textContent = reference;
+    document.getElementById('md_nom_demandeur').textContent = nomDemandeur;
+    document.getElementById('md_contact_demandeur').textContent = contact;
+    document.getElementById('md_adresse_demandeur').textContent = adresse;
+    document.getElementById('md_nom_concerne').textContent = nomConcerne;
+    document.getElementById('md_lieu_concerne').textContent = lieu;
+    document.getElementById('md_date_concerne').textContent = dateNaiss;
+    document.getElementById('md_nb_actes').textContent = nbActes;
+    document.getElementById('md_montant').textContent = montant;
+    document.getElementById('md_telephone').textContent = telephone;
+    document.getElementById('md_ref_transaction').textContent = refTransaction;
+
+    let operateurTexte = operateur ? operateur.charAt(0).toUpperCase() + operateur.slice(1) : 'Inconnu';
+    document.getElementById('md_operateur').innerHTML = `<span class="badge bg-primary">${operateurTexte} Money</span>`;
+
+    document.getElementById('form_valider').action = urlValider;
+    document.getElementById('form_rejeter').action = urlRejeter;
+
+    var modal = new bootstrap.Modal(document.getElementById('modalDetailsPaiement'));
+    modal.show();
+}
+
+function demanderMotifRejetModale() {
+    var motif = prompt("Veuillez saisir le motif du rejet :");
+    if (motif !== null && motif.trim() !== "") {
+        document.getElementById('md_motif_rejet').value = motif;
+    } else {
+        event.preventDefault();
+    }
 }
 </script>
 
