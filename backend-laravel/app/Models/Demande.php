@@ -6,19 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Demande extends Model
 {
     use HasFactory;
-    /**
-     * Nom de la table associée au modèle
-     */
+
     protected $table = 'demandes';
-
-    /**
-     * Clé primaire de la table
-     */
-
     protected $primaryKey = 'id_demande';
 
     protected $fillable = [
@@ -47,7 +41,7 @@ class Demande extends Model
         'date_paiement',
         'encaisse_par',
         'statut_avant_archive',
-        // ✅ AJOUT DES CHAMPS POUR LE PAIEMENT MOBILE MONEY
+        // ✅ Paiement Mobile Money
         'statut_paiement',
         'mode_paiement',
         'operateur',
@@ -65,24 +59,24 @@ class Demande extends Model
         'pdf_genere_at' => 'datetime',
         'notification_lue' => 'boolean',
         'prix_total' => 'decimal:2',
-        'est_paye'      => 'boolean',
+        'est_paye' => 'boolean',
         'date_paiement' => 'datetime',
+        'verifie_le' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
-         // ✅ AJOUT
-        'verifie_le' => 'datetime',
     ];
 
     // ============================================================
-    // RELATIONS ELOQUENT
+    // RELATIONS
     // ============================================================
     public function citoyen(): BelongsTo
     {
         return $this->belongsTo(Citoyen::class, 'citoyen_id', 'id_citoyens');
     }
+
     public function traitePar()
     {
-        return $this->belongsTo(\App\Models\User::class, 'traite_par');
+        return $this->belongsTo(User::class, 'traite_par');
     }
 
     public function traiteur(): BelongsTo
@@ -139,19 +133,23 @@ class Demande extends Model
     }
 
     // ============================================================
-    // GÉNÉRATION DE RÉFÉRENCE
+    // GÉNÉRATION DE RÉFÉRENCE UNIQUE
     // ============================================================
     public static function generateReference()
     {
-        $prefix = 'DEM';
-        $year = date('Y');
-        $month = date('m');
-        $random = strtoupper(substr(uniqid(), -6));
-        return $prefix . $year . $month . '-' . $random;
+        // ✅ Boucle de sécurité : tant que la référence existe déjà en base, on en génère une autre
+        do {
+            // Génère 6 caractères hexadécimaux majuscules (ex: "6B18E4")
+            // 16^6 = 16 777 216 combinaisons possibles
+            $reference = strtoupper(bin2hex(random_bytes(3)));
+        } while (self::where('reference', $reference)->exists());
+
+        return $reference;
     }
-    /**
-     * Recalcule et met à jour automatiquement le prix total et le nombre d'actes
-     */
+
+    // ============================================================
+    // CALCUL DES TOTAUX
+    // ============================================================
     public function calculerTotaux(): void
     {
         $this->nombre_actes = $this->demandeActes()->sum('quantite');

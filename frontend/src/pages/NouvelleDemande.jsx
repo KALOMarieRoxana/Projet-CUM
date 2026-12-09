@@ -39,7 +39,7 @@ const OPTIONS_RELATION = [
 // ✅ COMMANDES SUPPLÉMENTAIRES AVEC VOS PRIX EXACTS
 const COMMANDES_SUPPLEMENTAIRES = [
   { 
-    id: 1, 
+    id: 2, 
     nom: 'Coutume', 
     prix_standard_mg: 52000, 
     prix_express_mg: 72000,
@@ -47,7 +47,7 @@ const COMMANDES_SUPPLEMENTAIRES = [
     prix_express_fr: 72000 
   },
   { 
-    id: 2, 
+    id: 3, 
     nom: 'Bulletin de naissance', 
     prix_standard_mg: 4000, 
     prix_express_mg: 7000,
@@ -55,7 +55,7 @@ const COMMANDES_SUPPLEMENTAIRES = [
     prix_express_fr: 7000 
   },
   { 
-    id: 3, 
+    id: 4, 
     nom: 'Extrait de naissance', 
     prix_standard_mg: 4000, 
     prix_express_mg: 7000,
@@ -63,7 +63,7 @@ const COMMANDES_SUPPLEMENTAIRES = [
     prix_express_fr: 7000 
   },
   { 
-    id: 4, 
+    id: 5, 
     nom: 'Matrimonial', 
     prix_standard_mg: 52000, 
     prix_express_mg: 72000,
@@ -71,7 +71,7 @@ const COMMANDES_SUPPLEMENTAIRES = [
     prix_express_fr: 72000 
   },
   { 
-    id: 5, 
+    id: 6, 
     nom: 'Célibat', 
     prix_standard_mg: 5000, 
     prix_express_mg: 7000,
@@ -79,7 +79,7 @@ const COMMANDES_SUPPLEMENTAIRES = [
     prix_express_fr: 7000 
   },
   { 
-    id: 6, 
+    id: 7, 
     nom: 'Légitimation', 
     prix_standard_mg: 3000, 
     prix_express_mg: 7000,
