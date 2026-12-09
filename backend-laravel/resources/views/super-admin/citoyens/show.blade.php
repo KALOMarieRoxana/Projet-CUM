@@ -83,30 +83,37 @@
                 <i class="bi bi-person-vcard text-primary me-2"></i>Pièces d'identité
             </h5>
             <div class="row g-3">
+                {{-- CIN Recto --}}
                 <div class="col-md-6">
                     <div class="text-muted small mb-1">
                         <i class="bi bi-image me-1"></i>CIN Recto
                     </div>
                     @if($citoyen->cin_recto)
-                        <img src="{{ asset('storage/' . $citoyen->cin_recto) }}"
-                             alt="CIN Recto"
-                             class="img-fluid rounded border"
-                             style="max-height: 200px; cursor: pointer;"
-                             onclick="window.open(this.src, '_blank')">
+                        <a href="{{ asset('storage/' . $citoyen->cin_recto) }}" target="_blank">
+                            <img src="{{ asset('storage/' . $citoyen->cin_recto) }}"
+                                 alt="CIN Recto"
+                                 class="img-fluid rounded border"
+                                 style="max-height: 200px; cursor: pointer; object-fit: cover;"
+                                 onerror="this.src='{{ asset($citoyen->cin_recto) }}'; this.onerror=null;">
+                        </a>
                     @else
                         <div class="text-muted">—</div>
                     @endif
                 </div>
+
+                {{-- CIN Verso --}}
                 <div class="col-md-6">
                     <div class="text-muted small mb-1">
                         <i class="bi bi-image me-1"></i>CIN Verso
                     </div>
                     @if($citoyen->cin_verso)
-                        <img src="{{ asset('storage/' . $citoyen->cin_verso) }}"
-                             alt="CIN Verso"
-                             class="img-fluid rounded border"
-                             style="max-height: 200px; cursor: pointer;"
-                             onclick="window.open(this.src, '_blank')">
+                        <a href="{{ asset('storage/' . $citoyen->cin_verso) }}" target="_blank">
+                            <img src="{{ asset('storage/' . $citoyen->cin_verso) }}"
+                                 alt="CIN Verso"
+                                 class="img-fluid rounded border"
+                                 style="max-height: 200px; cursor: pointer; object-fit: cover;"
+                                 onerror="this.src='{{ asset($citoyen->cin_verso) }}'; this.onerror=null;">
+                        </a>
                     @else
                         <div class="text-muted">—</div>
                     @endif

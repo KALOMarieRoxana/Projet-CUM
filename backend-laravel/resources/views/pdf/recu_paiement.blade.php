@@ -5,15 +5,10 @@
     <title>Reçu de Paiement - {{ $demande->reference }}</title>
     <style>
         @page { margin: 30px 40px; }
-        body { 
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
-            color: #333; 
-            font-size: 13px; 
-            line-height: 1.4; 
-        }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; font-size: 12px; line-height: 1.4; }
         
         /* En-tête */
-        .header { width: 100%; margin-bottom: 25px; border-bottom: 1px solid #E5E7EB; padding-bottom: 15px; }
+        .header { width: 100%; margin-bottom: 20px; border-bottom: 1px solid #E5E7EB; padding-bottom: 15px; }
         .header table { width: 100%; }
         .header td { vertical-align: middle; }
         .logo { width: 70px; height: auto; }
@@ -21,55 +16,48 @@
         .header-text p { margin: 3px 0 0 0; font-size: 11px; color: #666; }
         
         /* Titre et Tampon */
-        .title-section { width: 100%; margin-bottom: 25px; }
+        .title-section { width: 100%; margin-bottom: 20px; }
         .title-section table { width: 100%; }
         .title-section td { vertical-align: middle; }
-        .doc-title h2 { font-size: 22px; color: #4F46E5; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 1px; }
-        .doc-title .ref { font-size: 13px; font-weight: bold; color: #111; }
+        .doc-title h2 { font-size: 20px; color: #4F46E5; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 1px; }
+        .doc-title .ref { font-size: 12px; font-weight: bold; color: #111; }
         .doc-title .date { font-size: 11px; color: #666; }
         
         .stamp-container { text-align: right; }
-        .stamp { 
-            color: #059669; 
-            font-weight: bold; 
-            font-size: 20px; 
-            text-transform: uppercase; 
-            border: 3px solid #059669; 
-            padding: 6px 16px; 
-            display: inline-block; 
-            border-radius: 6px;
-            transform: rotate(-5deg);
-        }
+        .stamp { color: #059669; font-weight: bold; font-size: 18px; text-transform: uppercase; border: 3px solid #059669; padding: 6px 16px; display: inline-block; border-radius: 6px; transform: rotate(-5deg); }
 
         /* Sections d'informations */
-        .info-section { margin-bottom: 20px; }
-        .info-title { font-size: 13px; font-weight: bold; color: #4F46E5; border-bottom: 1.5px solid #E5E7EB; padding-bottom: 4px; margin-bottom: 10px; }
+        .info-section { margin-bottom: 15px; }
+        .info-title { font-size: 12px; font-weight: bold; color: #4F46E5; border-bottom: 1.5px solid #E5E7EB; padding-bottom: 4px; margin-bottom: 8px; }
         .info-table { width: 100%; }
-        .info-table td { padding: 3px 0; vertical-align: top; }
+        .info-table td { padding: 2px 0; vertical-align: top; font-size: 11px; }
         .info-table td.label { width: 35%; color: #555; font-weight: bold; }
         .info-table td.value { color: #111; }
 
         /* Tableau des actes */
-        .actes-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .actes-table th { background-color: #F9FAFB; color: #374151; font-weight: bold; padding: 8px; text-align: left; border-bottom: 1.5px solid #E5E7EB; font-size: 12px; }
-        .actes-table td { padding: 8px; border-bottom: 1px solid #E5E7EB; font-size: 12px; }
+        .actes-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .actes-table th { background-color: #F9FAFB; color: #374151; font-weight: bold; padding: 6px; text-align: left; border-bottom: 1.5px solid #E5E7EB; font-size: 11px; }
+        .actes-table td { padding: 6px; border-bottom: 1px solid #E5E7EB; font-size: 11px; vertical-align: top; }
         .actes-table .text-right { text-align: right; }
         .actes-table .text-center { text-align: center; }
+        
+        /* Ligne supplémentaire (plus discrète) */
+        .supplement-row td { background-color: #F9FAFB; border-bottom: none; color: #059669; font-size: 10px; }
         
         /* Total */
         .total-container { width: 100%; margin-top: 15px; }
         .total-table { width: 50%; float: right; border-collapse: collapse; }
-        .total-table td { padding: 8px; font-size: 15px; font-weight: bold; }
+        .total-table td { padding: 8px; font-size: 14px; font-weight: bold; }
         .total-table td.label { text-align: right; color: #555; border-top: 2px solid #4F46E5; }
         .total-table td.value { text-align: right; color: #059669; border-top: 2px solid #4F46E5; }
         
         /* Signature */
-        .signature { margin-top: 40px; text-align: right; padding-right: 20px; }
+        .signature { margin-top: 30px; text-align: right; padding-right: 20px; }
         .signature p { margin: 0; font-size: 12px; color: #555; }
         .signature .name { margin-top: 35px; font-weight: bold; border-top: 1px solid #333; display: inline-block; padding-top: 4px; color: #111; }
 
         /* Pied de page */
-        .footer { position: fixed; bottom: 0; width: 100%; text-align: center; font-size: 10px; color: #9CA3AF; border-top: 1px solid #E5E7EB; padding-top: 8px; }
+        .footer { position: fixed; bottom: 0; width: 100%; text-align: center; font-size: 9px; color: #9CA3AF; border-top: 1px solid #E5E7EB; padding-top: 6px; }
     </style>
 </head>
 <body>
@@ -149,34 +137,54 @@
         </table>
     </div>
 
-    <!-- Détail des actes -->
+    <!-- Détail des actes (SÉPARATION ACTE + SUPPLÉMENT) -->
     <div class="info-section">
         <div class="info-title">Détail des Actes Demandés</div>
         <table class="actes-table">
             <thead>
                 <tr>
-                    <th style="width: 50%;">Désignation</th>
-                    <th class="text-center" style="width: 15%;">Quantité</th>
+                    <th style="width: 45%;">Désignation</th>
+                    <th class="text-center" style="width: 10%;">Qté</th>
                     <th class="text-right" style="width: 15%;">P.U (Ar)</th>
-                    <th class="text-right" style="width: 20%;">Total (Ar)</th>
+                    <th class="text-right" style="width: 15%;">Total (Ar)</th>
                 </tr>
             </thead>
             <tbody>
                 @php $grandTotal = 0; @endphp
                 @foreach($demande->demandeActes as $acte)
                     @php 
-                        $prixTotal = $acte->prix_unitaire * $acte->quantite;
-                        $grandTotal += $prixTotal;
+                        // ✅ PRIX DE L'ACTE SEUL (sans le supplément)
+                        $prixActeUnitaire = $acte->prix_acte ?? $acte->prix_unitaire;
+                        $totalActe = $prixActeUnitaire * $acte->quantite;
+                        $grandTotal += $totalActe;
                     @endphp
                     <tr>
                         <td>
-                            {{ $acte->typeActe->nom ?? 'Acte civil' }} 
+                            <strong>{{ $acte->typeActe->nom ?? 'Acte civil' }}</strong>
                             @if($acte->langue) ({{ strtoupper($acte->langue) }}) @endif
                         </td>
                         <td class="text-center">{{ $acte->quantite }}</td>
-                        <td class="text-right">{{ number_format($acte->prix_unitaire, 0, ',', ' ') }}</td>
-                        <td class="text-right">{{ number_format($prixTotal, 0, ',', ' ') }}</td>
+                        <td class="text-right">{{ number_format($prixActeUnitaire, 0, ',', ' ') }}</td>
+                        <td class="text-right">{{ number_format($totalActe, 0, ',', ' ') }}</td>
                     </tr>
+
+                    {{-- ✅ LIGNE SÉPARÉE POUR LE SUPPLÉMENT --}}
+                    @if($acte->supplement_id && $acte->quantite_supplement > 0)
+                        @php
+                            $prixSuppUnitaire = $acte->prix_supplement ?? 0;
+                            $totalSupp = $prixSuppUnitaire * $acte->quantite_supplement;
+                            $grandTotal += $totalSupp;
+                            $nomSupp = $acte->supplement->nom ?? 'Supplément';
+                        @endphp
+                        <tr class="supplement-row">
+                            <td style="padding-left: 20px;">
+                                📋 + {{ $nomSupp }}
+                            </td>
+                            <td class="text-center">{{ $acte->quantite_supplement }}</td>
+                            <td class="text-right">{{ number_format($prixSuppUnitaire, 0, ',', ' ') }}</td>
+                            <td class="text-right" style="font-weight: bold;">{{ number_format($totalSupp, 0, ',', ' ') }}</td>
+                        </tr>
+                    @endif
                 @endforeach
             </tbody>
         </table>
